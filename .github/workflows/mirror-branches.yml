@@ -29,7 +29,7 @@ on:
     inputs:
       machine-type:
         type: string
-        default: ubuntu-24.04
+        default: ubuntu-26.04
         description: The type of machine to run the workflow on.
       timeout-minutes:
         type: number
