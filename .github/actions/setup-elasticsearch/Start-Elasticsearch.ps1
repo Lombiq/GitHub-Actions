@@ -39,6 +39,8 @@ for ($i = 0; $i -lt 20; $i += 1)
 Write-Output "Last Elasticsearch readiness error: $script:lastElasticsearchError"
 docker compose ps --all
 docker inspect --format 'Name={{.Name}} AppArmor={{.AppArmorProfile}} SecurityOpt={{json .HostConfig.SecurityOpt}} CapAdd={{json .HostConfig.CapAdd}} CapDrop={{json .HostConfig.CapDrop}}' es01 es02
+docker version
+sudo journalctl --dmesg --since '-10 minutes' --no-pager --lines 50 --grep 'apparmor|DENIED|SECCOMP'
 docker compose logs --tail 100
 Write-Output "::error::Couldn't start up the Elasticsearch Docker container within the allotted time frame."
 exit 1
