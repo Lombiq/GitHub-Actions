@@ -17,7 +17,7 @@ else
     }
 
     $runnerHostNames = @((hostname -f).Trim(), (hostname -s).Trim()) |
-        Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
+        Where-Object { -not [string]::IsNullOrWhiteSpace($PSItem) } |
         Select-Object -Unique
     if (-not $runnerHostNames)
     {
