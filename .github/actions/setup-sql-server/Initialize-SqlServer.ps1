@@ -16,8 +16,6 @@ else
         '--name', $containerName
         '--env', 'ACCEPT_EULA=Y'
         '--env', 'SA_PASSWORD=Password1!'
-        # SQL Server's processor-topology detection crashes on the four-vCPU larger runners when all CPUs are visible.
-        '--cpuset-cpus=0-1'
         '--publish', '1433:1433'
         '--detach', $sqlServerLink
     )

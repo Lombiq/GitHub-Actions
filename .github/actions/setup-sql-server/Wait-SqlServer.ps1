@@ -12,7 +12,7 @@ for ($i = 1; $i -le $maxTryCount; $i++)
     }
     else
     {
-        sqlcmd -C -b -S localhost -U sa -P 'Password1!' -Q 'SELECT @@SERVERNAME as ServerName' 2>&1>$null
+        sqlcmd -C -b -S '127.0.0.1,1433' -U sa -P 'Password1!' -Q 'SELECT @@SERVERNAME as ServerName' 2>&1>$null
     }
 
     if ($LASTEXITCODE -eq 0)
