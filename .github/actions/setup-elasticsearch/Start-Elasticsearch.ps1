@@ -16,6 +16,7 @@ function Test-Elasticsearch()
     }
     catch
     {
+        $script:lastElasticsearchError = $_.Exception.Message
         return $false
     }
 }
@@ -34,5 +35,8 @@ for ($i = 0; $i -lt 20; $i += 1)
     }
 }
 
+Write-Output "Last Elasticsearch readiness error: $script:lastElasticsearchError"
+docker compose ps
+docker compose logs --tail 100
 Write-Output "::error::Couldn't start up the Elasticsearch Docker container within the allotted time frame."
 exit 1
