@@ -12,7 +12,7 @@ for ($i = 1; $i -le $maxTryCount; $i++)
     }
     else
     {
-        sqlcmd -C -b -U sa -P 'Password1!' -Q 'SELECT @@SERVERNAME as ServerName' 2>&1>$null
+        sqlcmd -C -b -S localhost -U sa -P 'Password1!' -Q 'SELECT @@SERVERNAME as ServerName' 2>&1>$null
     }
 
     if ($LASTEXITCODE -eq 0)
@@ -23,6 +23,10 @@ for ($i = 1; $i -le $maxTryCount; $i++)
 
     if ($i -eq $maxTryCount)
     {
+        Write-Output 'SQL Server container status:'
+        docker ps -a --filter 'name=uitt-sqlserver' --format '{{.Status}}'
+        Write-Output 'SQL Server container logs:'
+        docker logs uitt-sqlserver
         Write-Error "SQL Server couldn't be started."
         exit 1
     }
