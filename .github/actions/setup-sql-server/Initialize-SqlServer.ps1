@@ -10,11 +10,12 @@ if ($Env:RUNNER_OS -eq 'Windows')
 else
 {
     # Larger runners can resolve their hostname to a different IP, which can prevent SQL Server from starting.
-    $runnerIpAddress = (ip -o -4 addr show eth0 | Select-String -Pattern '\binet\s+(?<address>[^/]+)').Matches.Groups['address'].Value
-    if ([string]::IsNullOrWhiteSpace($runnerIpAddress))
+    $runnerRoute = ip -o -4 route get 1.1.1.1
+    if ($LASTEXITCODE -ne 0 -or $runnerRoute -notmatch '\bsrc\s+(?<address>\d+\.\d+\.\d+\.\d+)')
     {
-        throw "Couldn't determine the runner's eth0 IPv4 address."
+        throw "Couldn't determine the runner's IPv4 address from its default route."
     }
+    $runnerIpAddress = $Matches.address
 
     $runnerHostNames = @((hostname -f).Trim(), (hostname -s).Trim()) |
         Where-Object { -not [string]::IsNullOrWhiteSpace($PSItem) } |
