@@ -10,7 +10,7 @@ function Test-Elasticsearch()
 {
     try
     {
-        $result = Invoke-WebRequest http://localhost:9200/
+        $result = Invoke-WebRequest http://127.0.0.1:9200/
         Write-Output $result
         return $true
     }
