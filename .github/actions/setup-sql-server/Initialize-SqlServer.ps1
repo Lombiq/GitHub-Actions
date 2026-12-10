@@ -16,6 +16,7 @@ else
         '--name', $containerName
         '--env', 'ACCEPT_EULA=Y'
         '--env', 'SA_PASSWORD=Password1!'
+        '--cpuset-cpus=0-3'
         '--publish', '1433:1433'
         '--detach', $sqlServerLink
     )
