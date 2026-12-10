@@ -2,7 +2,6 @@
 New-Item -ItemType Directory -Path Elasticsearch
 Set-Location Elasticsearch
 Copy-Item (Join-Path $PSScriptRoot docker-compose.yml) .
-docker info --format 'Docker version {{.ServerVersion}}; kernel {{.KernelVersion}}; security options {{json .SecurityOptions}}'
 docker compose up --wait
 docker compose start
 
@@ -11,13 +10,12 @@ function Test-Elasticsearch()
 {
     try
     {
-        $result = Invoke-WebRequest http://127.0.0.1:9200/
+        $result = Invoke-WebRequest http://localhost:9200/
         Write-Output $result
         return $true
     }
     catch
     {
-        $script:lastElasticsearchError = $PSItem.Exception.Message
         return $false
     }
 }
@@ -36,11 +34,5 @@ for ($i = 0; $i -lt 20; $i += 1)
     }
 }
 
-Write-Output "Last Elasticsearch readiness error: $script:lastElasticsearchError"
-docker compose ps --all
-docker inspect --format 'Name={{.Name}} AppArmor={{.AppArmorProfile}} SecurityOpt={{json .HostConfig.SecurityOpt}} CapAdd={{json .HostConfig.CapAdd}} CapDrop={{json .HostConfig.CapDrop}}' es01 es02
-docker version
-sudo journalctl --dmesg --since '-10 minutes' --no-pager --lines 50 --grep 'apparmor|DENIED|SECCOMP'
-docker compose logs --tail 100
 Write-Output "::error::Couldn't start up the Elasticsearch Docker container within the allotted time frame."
 exit 1
