@@ -16,7 +16,7 @@ function Test-Elasticsearch()
     }
     catch
     {
-        $script:lastElasticsearchError = $_.Exception.Message
+        $script:lastElasticsearchError = $PSItem.Exception.Message
         return $false
     }
 }
