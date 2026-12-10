@@ -24,8 +24,6 @@ services:
       memlock:
         soft: -1
         hard: -1
-    cap_add:
-      - KILL
     volumes:
       - data01:/usr/share/elasticsearch/data
     ports:
@@ -50,8 +48,6 @@ services:
       memlock:
         soft: -1
         hard: -1
-    cap_add:
-      - KILL
     volumes:
       - data02:/usr/share/elasticsearch/data
     networks:

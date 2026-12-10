@@ -2,6 +2,7 @@
 New-Item -ItemType Directory -Path Elasticsearch
 Set-Location Elasticsearch
 Copy-Item (Join-Path $PSScriptRoot docker-compose.yml) .
+docker info --format 'Docker version {{.ServerVersion}}; kernel {{.KernelVersion}}; security options {{json .SecurityOptions}}'
 docker compose up --wait
 docker compose start
 
@@ -36,7 +37,8 @@ for ($i = 0; $i -lt 20; $i += 1)
 }
 
 Write-Output "Last Elasticsearch readiness error: $script:lastElasticsearchError"
-docker compose ps
+docker compose ps --all
+docker inspect --format 'Name={{.Name}} AppArmor={{.AppArmorProfile}} SecurityOpt={{json .HostConfig.SecurityOpt}} CapAdd={{json .HostConfig.CapAdd}} CapDrop={{json .HostConfig.CapDrop}}' es01 es02
 docker compose logs --tail 100
 Write-Output "::error::Couldn't start up the Elasticsearch Docker container within the allotted time frame."
 exit 1
