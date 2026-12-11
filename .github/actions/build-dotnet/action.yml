@@ -86,7 +86,7 @@ inputs:
       fail.
   warnings-not-as-errors:
     required: false
-    default: 'NU1901;NU1902;NU1903;NU1904'
+    default: NU1901;NU1902;NU1903;NU1904
     description: >
       Semicolon-separated warning codes that remain warnings even if "warnings-as-errors" is "true". The default
       contains the NuGet security advisory warnings for vulnerable packages, so they remain visible without failing the
