@@ -20,6 +20,13 @@ inputs:
     description: >
       Additional warning codes for the `-p:NoWarn=` argument of `dotnet pack`. The items can be separated by any
       whitespace, including newlines.
+  warnings-not-as-errors:
+    required: false
+    default: 'NU1901;NU1902;NU1903;NU1904'
+    description: >
+      Semicolon-separated warning codes that remain warnings during build and pack, even though warnings are treated
+      as errors. The default contains the NuGet security advisory warnings for vulnerable packages, so they remain
+      visible without failing the build. Set to an empty string to treat these as errors too.
   dotnet-pack-include-symbols:
     required: false
     default: 'true'
@@ -202,7 +209,7 @@ runs:
       run: ./ConvertTo-Nuspec.ps1 '${{ steps.setup.outputs.publish-version }}'
 
     - name: Build
-      uses: Lombiq/GitHub-Actions/.github/actions/build-dotnet@dev
+      uses: Lombiq/GitHub-Actions/.github/actions/build-dotnet@issue/OSOE-1344
       # Notes on the configuration:
       # * -p:NuGetBuild=true is our property to load Lombiq dependencies from NuGet by switching project references
       #   to package references.
@@ -216,6 +223,7 @@ runs:
       with:
         verbosity: ${{ inputs.verbosity }}
         enable-code-analysis: false
+        warnings-not-as-errors: ${{ inputs.warnings-not-as-errors }}
         publish-version: ${{ steps.setup.outputs.publish-version }}
         # Intentionally an empty string to use the default dotnet build behavior of "build the only project or only
         # solution, or fail if there are multiple projects".
@@ -250,6 +258,14 @@ runs:
         ${{ inputs.dotnet-pack-ignore-warning }}
         '@.Split() | ? { $_ }
 
+        # See the build-dotnet action's Build-DotNetSolutionOrProject.ps1 for why both of these are needed.
+        $warningsNotAsErrors = '${{ inputs.warnings-not-as-errors }}'
+        if ($warningsNotAsErrors)
+        {
+            $Env:WarningsNotAsErrors = (@($Env:WarningsNotAsErrors, $warningsNotAsErrors) |
+                Where-Object { $PSItem }) -join ';'
+        }
+
         $version = '${{ steps.setup.outputs.publish-version }}'
         # Disabling package validation for alphas and issue-specific pre-releases like v4.3.1-alpha.osoe-86. This is
         # necessary because you need to add a CompatibilitySuppressions.xml file for breaking changes (and this is also
@@ -281,6 +297,8 @@ runs:
             "-p:SymbolPackageFormat=snupkg",
             "-p:NoDefaultExcludes=true"
           )}
+
+        if ($warningsNotAsErrors) { $parameters.PackParameters += "--warnNotAsError:$warningsNotAsErrors" }
 
         New-NuGetPackage @parameters
 

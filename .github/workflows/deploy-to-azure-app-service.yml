@@ -116,6 +116,13 @@ on:
           the compiler flag "-warnaserror" will be used, causing the build to fail if any warnings are generated. If set
           to "false", the flag "-warnaserror" will not be used, allowing warnings to be generated without causing the
           build to fail.
+      build-warnings-not-as-errors:
+        type: string
+        default: 'NU1901;NU1902;NU1903;NU1904'
+        description: >
+          Semicolon-separated warning codes that remain warnings even if "build-warnings-as-errors" is "true". The
+          default contains the NuGet security advisory warnings for vulnerable packages, so they remain visible without
+          failing the build. Set to an empty string to treat these as errors too.
       build-rebuild-directory:
         type: string
         default: ''
@@ -261,7 +268,7 @@ jobs:
           "runtime-option=--runtime=${{ inputs.runtime }}" >> $Env:GITHUB_OUTPUT
 
       - name: Build and Static Code Analysis
-        uses: Lombiq/GitHub-Actions/.github/actions/build-dotnet@dev
+        uses: Lombiq/GitHub-Actions/.github/actions/build-dotnet@issue/OSOE-1344
         with:
           directory: ${{ inputs.build-directory }}
           configuration: ${{ inputs.build-configuration }}
@@ -273,6 +280,7 @@ jobs:
           cache-version: ${{ inputs.build-cache-version }}
           solution-or-project-path: ${{ inputs.web-project-path }}
           warnings-as-errors: ${{ inputs.build-warnings-as-errors }}
+          warnings-not-as-errors: ${{ inputs.build-warnings-not-as-errors }}
           # Arguments need to be separated into newlines: https://stackoverflow.com/a/59077879/16192320
           dotnet-build-switches: |
             --self-contained

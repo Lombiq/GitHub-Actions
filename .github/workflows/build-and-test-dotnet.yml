@@ -235,6 +235,13 @@ on:
           the compiler flag "-warnaserror" will be used, causing the build to fail if any warnings are generated. If set
           to "false", the flag "-warnaserror" will not be used, allowing warnings to be generated without causing the
           build to fail.
+      warnings-not-as-errors:
+        type: string
+        default: 'NU1901;NU1902;NU1903;NU1904'
+        description: >
+          Semicolon-separated warning codes that remain warnings even if "warnings-as-errors" is "true". The default
+          contains the NuGet security advisory warnings for vulnerable packages, so they remain visible without
+          failing the build. Set to an empty string to treat these as errors too.
       collect-workflow-telemetry:
         type: string
         default: 'true'
@@ -316,7 +323,7 @@ jobs:
           package-manager-cache: ${{ inputs.node-package-manager-cache }}
 
       - name: Build and Static Code Analysis
-        uses: Lombiq/GitHub-Actions/.github/actions/build-dotnet@dev
+        uses: Lombiq/GitHub-Actions/.github/actions/build-dotnet@issue/OSOE-1344
         with:
           directory: ${{ inputs.build-directory }}
           configuration: ${{ inputs.build-configuration }}
@@ -329,6 +336,7 @@ jobs:
           create-binary-log: ${{ inputs.build-create-binary-log }}
           binary-log-artifact-retention-days: ${{ inputs.build-binary-log-artifact-retention-days }}
           warnings-as-errors: ${{ inputs.warnings-as-errors }}
+          warnings-not-as-errors: ${{ inputs.warnings-not-as-errors }}
 
       - name: Verify Git Status is Clean
         if: inputs.build-fail-on-pending-changes == 'true'
