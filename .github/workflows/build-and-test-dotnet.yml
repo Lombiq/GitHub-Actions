@@ -349,6 +349,12 @@ jobs:
       - name: Tests
         if: inputs.test-disable == 'false'
         uses: Lombiq/GitHub-Actions/.github/actions/test-dotnet@dev
+        env:
+          # The test action builds again and needs the same NuGet restore warning policy as the build action.
+          WarningsNotAsErrors: >-
+            ${{ inputs.warnings-not-as-errors != ''
+            && format('{0};{1}', env.WarningsNotAsErrors, inputs.warnings-not-as-errors)
+            || env.WarningsNotAsErrors }}
         with:
           blame-hang-timeout: ${{ inputs.blame-hang-timeout }}
           build-directory: ${{ inputs.build-directory }}
