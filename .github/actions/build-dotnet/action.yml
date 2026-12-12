@@ -84,6 +84,17 @@ inputs:
       compiler flag "-warnaserror" will be used, causing the build to fail if any warnings are generated. If set to
       "false", the flag "-warnaserror" will not be used, allowing warnings to be generated without causing the build to
       fail.
+  warnings-not-as-errors:
+    required: false
+    default: ''
+    description: >
+      Semicolon-separated warning codes that remain warnings even if "warnings-as-errors" is "true". The value is
+      passed as the WarningsNotAsErrors environment variable, so projects can extend or override it with their own
+      WarningsNotAsErrors MSBuild property, and to MSBuild's "--warnNotAsError" switch.
+  nuget-audit-mode:
+    required: false
+    default: direct
+    description: NuGet audit scope, either "direct" or "all" to include transitive dependencies.
   dotnet-clean:
     required: false
     default: 'false'
@@ -243,6 +254,8 @@ runs:
             RebuildDirectory = "${{ inputs.rebuild-directory }}"
             CreateBinaryLog = $${{ inputs.create-binary-log }}
             WarningsAsErrors = $${{ inputs.warnings-as-errors }}
+            WarningsNotAsErrors = "${{ inputs.warnings-not-as-errors }}"
+            NuGetAuditMode = '${{ inputs.nuget-audit-mode }}'
         }
 
         $startTime = [DateTime]::Now

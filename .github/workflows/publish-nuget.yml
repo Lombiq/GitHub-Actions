@@ -77,6 +77,18 @@ on:
         description: >
           Additional warning codes for the `-p:NoWarn=` argument of `dotnet pack`. The items can be separated by any
           whitespace, including newlines.
+      warnings-not-as-errors:
+        type: string
+        default: ''
+        description: >
+          Semicolon-separated warning codes that remain warnings even though warnings are treated as errors during build
+          and pack. No codes are exempted by default.
+      nuget-audit-mode:
+        type: string
+        default: direct
+        description: >
+          Reports NuGet advisories for direct package references by default. Set to "all" to include transitive
+          dependencies.
       dotnet-pack-include-symbols:
         type: string
         default: 'true'
@@ -158,12 +170,14 @@ jobs:
           package-manager-cache: ${{ inputs.node-package-manager-cache }}
 
       - name: Publish to NuGet
-        uses: Lombiq/GitHub-Actions/.github/actions/publish-nuget@dev
+        uses: Lombiq/GitHub-Actions/.github/actions/publish-nuget@issue/OSOE-1344
         with:
           source: ${{ inputs.source }}
           verbosity: ${{ inputs.verbosity }}
           enable-corepack: ${{ inputs.enable-corepack }}
           dotnet-pack-ignore-warning: ${{ inputs.dotnet-pack-ignore-warning }}
+          warnings-not-as-errors: ${{ inputs.warnings-not-as-errors }}
+          nuget-audit-mode: ${{ inputs.nuget-audit-mode }}
           dotnet-pack-include-symbols: ${{ inputs.dotnet-pack-include-symbols }}
           publish-version: ${{ inputs.publish-version }}
           require-major-version-for-compatibility-suppressions: ${{ inputs.require-major-version-for-compatibility-suppressions }}

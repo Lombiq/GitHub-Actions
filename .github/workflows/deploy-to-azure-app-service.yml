@@ -116,6 +116,18 @@ on:
           the compiler flag "-warnaserror" will be used, causing the build to fail if any warnings are generated. If set
           to "false", the flag "-warnaserror" will not be used, allowing warnings to be generated without causing the
           build to fail.
+      build-warnings-not-as-errors:
+        type: string
+        default: ''
+        description: >
+          Semicolon-separated warning codes that remain warnings even if "build-warnings-as-errors" is "true".
+          No codes are exempted by default.
+      nuget-audit-mode:
+        type: string
+        default: direct
+        description: >
+          Reports NuGet advisories for direct package references by default. Set to "all" to include transitive
+          dependencies.
       build-rebuild-directory:
         type: string
         default: ''
@@ -261,7 +273,7 @@ jobs:
           "runtime-option=--runtime=${{ inputs.runtime }}" >> $Env:GITHUB_OUTPUT
 
       - name: Build and Static Code Analysis
-        uses: Lombiq/GitHub-Actions/.github/actions/build-dotnet@dev
+        uses: Lombiq/GitHub-Actions/.github/actions/build-dotnet@issue/OSOE-1344
         with:
           directory: ${{ inputs.build-directory }}
           configuration: ${{ inputs.build-configuration }}
@@ -273,6 +285,8 @@ jobs:
           cache-version: ${{ inputs.build-cache-version }}
           solution-or-project-path: ${{ inputs.web-project-path }}
           warnings-as-errors: ${{ inputs.build-warnings-as-errors }}
+          warnings-not-as-errors: ${{ inputs.build-warnings-not-as-errors }}
+          nuget-audit-mode: ${{ inputs.nuget-audit-mode }}
           # Arguments need to be separated into newlines: https://stackoverflow.com/a/59077879/16192320
           dotnet-build-switches: |
             --self-contained
@@ -296,6 +310,7 @@ jobs:
                   --output '${{ inputs.build-directory }}/Published' `
                   --verbosity ${{ inputs.build-verbosity }} `
                   --self-contained ${{ inputs.self-contained }} `
+                  '-p:NuGetAuditMode=${{ inputs.nuget-audit-mode }}' `
                   -p:PublishReadyToRun=${{ inputs.ready-to-run }} `
                   -p:AzureDeploy=true `
                   -p:AzureDeployStage=publish `

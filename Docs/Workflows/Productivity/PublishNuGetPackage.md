@@ -22,7 +22,7 @@ The _publish.yml_ workflow is triggered on a tag pushed to any branch with the p
 
 There is no configuration required for automated Orchard Core extension manifest versioning, all of the `Manifest.cs` files are looked up, and the existing `Version` properties are updated automatically inside the `Module` or `Theme` definition with the version pushed. Note that the `Version` property should be present and leave the version number on the default value (0.0.1). This is because we don't actually need to keep manifest version changes in the code.
 
-It takes one non-optional secret parameter, `API_KEY`, the organization API key for pushing to NuGet, and two optional parameters, `source` and `verbosity`. E.g.:
+The workflow requires the `API_KEY` secret to push to NuGet. You can also set optional inputs such as `source` and `verbosity`:
 
 ```yaml
 jobs:

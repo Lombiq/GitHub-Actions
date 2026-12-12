@@ -8,7 +8,10 @@
     [string] $ExpectedCodeAnalysisErrors,
     [string] $RebuildDirectory,
     [boolean] $CreateBinaryLog,
-    [boolean] $WarningsAsErrors)
+    [boolean] $WarningsAsErrors,
+    [string] $WarningsNotAsErrors,
+    [ValidateSet('direct', 'all')]
+    [string] $NuGetAuditMode = 'direct')
 
 function ConvertTo-Array([string] $RawInput)
 {
@@ -16,6 +19,15 @@ function ConvertTo-Array([string] $RawInput)
 }
 
 Write-Output "Version number for the .NET build products: $Version"
+
+# NuGet converts warnings to errors based on the WarningsNotAsErrors property, while MSBuild's --warnaserror switch also
+# needs --warnNotAsError for warnings logged outside of projects, like the ones of a solution-level restore. An
+# environment variable is used instead of a -p switch because global properties would override the WarningsNotAsErrors
+# property set in projects, while an environment variable can be extended or overridden by them.
+if ($WarningsNotAsErrors)
+{
+    $Env:WarningsNotAsErrors = (@($Env:WarningsNotAsErrors, $WarningsNotAsErrors) | Where-Object { $PSItem }) -join ';'
+}
 
 # Notes on build switches that aren't self-explanatory:
 # - -p:Retries and -p:RetryDelayMilliseconds are used to retry builds when they fail due to random locks.
@@ -27,9 +39,11 @@ $buildSwitches = ConvertTo-Array @"
     --nologo
     --verbosity:$Verbosity
     $($WarningsAsErrors ? '--warnaserror' : '')
+    $($WarningsNotAsErrors ? "--warnNotAsError:$WarningsNotAsErrors" : '')
     --warnAsMessage:MSB3026
     --consoleLoggerParameters:NoSummary
     -p:TreatWarningsAsErrors=$WarningsAsErrors
+    -p:NuGetAuditMode=$NuGetAuditMode
     -p:RunAnalyzersDuringBuild=$EnableCodeAnalysis
     -p:Retries=4
     -p:RetryDelayMilliseconds=1000
@@ -59,7 +73,7 @@ if (Test-Path src/Utilities/Lombiq.Gulp.Extensions/Lombiq.Gulp.Extensions.csproj
 # This prepares the solution or project with the Lombiq.Analyzers files. The output and exit code are discarded because
 # they will be in error if there is a project without the LombiqNetAnalyzers target. Then there is nothing to do, and
 # the target will still run on the projects that have it.
-dotnet msbuild '-target:Restore;LombiqNetAnalyzers' $SolutionOrProject | Out-Null || bash -c 'true'
+dotnet msbuild '-target:Restore;LombiqNetAnalyzers' "-p:NuGetAuditMode=$NuGetAuditMode" $SolutionOrProject | Out-Null || bash -c 'true'
 
 Write-Output "Building solution or project with ``dotnet build $SolutionOrProject $($buildSwitches -join ' ')``."
 

@@ -19,6 +19,8 @@ param(
     [string] $PackageValidationBaselineVersion,
     [string] $Version,
     [string] $BaseBranch,
+    [ValidateSet('direct', 'all')]
+    [string] $NuGetAuditMode = 'direct',
     [string] $CompatibilitySuppressionsDirectoryPath,
     [array] $PackParameters
 )
@@ -90,7 +92,7 @@ foreach ($project in $projects)
 {
     Write-Output "::group::Packing $($project.Name)..."
 
-    $projectPackParameters = $PackParameters
+    $projectPackParameters = $PackParameters + "-p:NuGetAuditMode=$NuGetAuditMode"
 
     $isPackableProperty = Get-ProjectProperty -ProjectFilePath  $project -PropertyName 'IsPackable'
     $isPackable = $isPackableProperty -notlike '*false*'
@@ -130,8 +132,15 @@ foreach ($project in $projects)
         # If we don't explicitly restore the baseline version NuGet package then the validator will fail when it can't find
         # it locally.
         Write-Output 'Creating temporary project for baseline NuGet package.'
-        dotnet new classlib -n TempProject
+        dotnet new classlib -n TempProject --no-restore
         Push-Location TempProject
+
+        # dotnet add package cannot take MSBuild switches for its implicit restore.
+        $baselineProject = [xml](Get-Content TempProject.csproj -Raw)
+        $auditModeNode = $baselineProject.CreateElement('NuGetAuditMode')
+        $auditModeNode.InnerText = $NuGetAuditMode
+        $null = $baselineProject.Project.PropertyGroup.AppendChild($auditModeNode)
+        $baselineProject.Save((Join-Path $PWD 'TempProject.csproj'))
 
         Write-Output 'Installing baseline version NuGet package.'
         dotnet add TempProject.csproj package $project.BaseName --version $PackageValidationBaselineVersion
@@ -151,7 +160,7 @@ foreach ($project in $projects)
         }
 
         # It doesn't matter if the baseline package has known vulnerabilities.
-        dotnet restore --p:NoWarn=NU1902%3BNU1903
+        dotnet restore --p:NoWarn=NU1902%3BNU1903 "-p:NuGetAuditMode=$NuGetAuditMode"
         Pop-Location
         Remove-Item -Recurse -Force TempProject
 

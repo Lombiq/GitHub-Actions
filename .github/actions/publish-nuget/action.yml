@@ -20,6 +20,16 @@ inputs:
     description: >
       Additional warning codes for the `-p:NoWarn=` argument of `dotnet pack`. The items can be separated by any
       whitespace, including newlines.
+  warnings-not-as-errors:
+    required: false
+    default: ''
+    description: >
+      Semicolon-separated warning codes that remain warnings during build and pack, even though warnings are treated
+      as errors. No codes are exempted by default.
+  nuget-audit-mode:
+    required: false
+    default: direct
+    description: NuGet audit scope, either "direct" or "all" to include transitive dependencies.
   dotnet-pack-include-symbols:
     required: false
     default: 'true'
@@ -181,11 +191,11 @@ runs:
       run: |
         if ('${{ inputs.add-source-link-package }}' -eq 'true')
         {
-            Add-SourceLinkPackage
+            Add-SourceLinkPackage -NuGetAuditMode '${{ inputs.nuget-audit-mode }}'
         }
         else
         {
-            dotnet restore -p:NuGetBuild=true
+            dotnet restore -p:NuGetBuild=true '-p:NuGetAuditMode=${{ inputs.nuget-audit-mode }}'
         }
 
     - name: Update package manifest version
@@ -202,7 +212,7 @@ runs:
       run: ./ConvertTo-Nuspec.ps1 '${{ steps.setup.outputs.publish-version }}'
 
     - name: Build
-      uses: Lombiq/GitHub-Actions/.github/actions/build-dotnet@dev
+      uses: Lombiq/GitHub-Actions/.github/actions/build-dotnet@issue/OSOE-1344
       # Notes on the configuration:
       # * -p:NuGetBuild=true is our property to load Lombiq dependencies from NuGet by switching project references
       #   to package references.
@@ -216,6 +226,8 @@ runs:
       with:
         verbosity: ${{ inputs.verbosity }}
         enable-code-analysis: false
+        warnings-not-as-errors: ${{ inputs.warnings-not-as-errors }}
+        nuget-audit-mode: ${{ inputs.nuget-audit-mode }}
         publish-version: ${{ steps.setup.outputs.publish-version }}
         # Intentionally an empty string to use the default dotnet build behavior of "build the only project or only
         # solution, or fail if there are multiple projects".
@@ -250,6 +262,14 @@ runs:
         ${{ inputs.dotnet-pack-ignore-warning }}
         '@.Split() | ? { $_ }
 
+        # See the build-dotnet action's Build-DotNetSolutionOrProject.ps1 for why both of these are needed.
+        $warningsNotAsErrors = '${{ inputs.warnings-not-as-errors }}'
+        if ($warningsNotAsErrors)
+        {
+            $Env:WarningsNotAsErrors = (@($Env:WarningsNotAsErrors, $warningsNotAsErrors) |
+                Where-Object { $PSItem }) -join ';'
+        }
+
         $version = '${{ steps.setup.outputs.publish-version }}'
         # Disabling package validation for alphas and issue-specific pre-releases like v4.3.1-alpha.osoe-86. This is
         # necessary because you need to add a CompatibilitySuppressions.xml file for breaking changes (and this is also
@@ -262,6 +282,7 @@ runs:
           PackageValidationBaselineVersion='${{ steps.setup.outputs.baseline-version }}'
           Version=$version
           BaseBranch='${{ github.base_ref }}'
+          NuGetAuditMode='${{ inputs.nuget-audit-mode }}'
           CompatibilitySuppressionsDirectoryPath=(Join-Path $PWD CompatibilitySuppressions)
           PackParameters = @(
             "--configuration:Release",
@@ -281,6 +302,8 @@ runs:
             "-p:SymbolPackageFormat=snupkg",
             "-p:NoDefaultExcludes=true"
           )}
+
+        if ($warningsNotAsErrors) { $parameters.PackParameters += "--warnNotAsError:$warningsNotAsErrors" }
 
         New-NuGetPackage @parameters
 
