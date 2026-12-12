@@ -237,11 +237,16 @@ on:
           build to fail.
       warnings-not-as-errors:
         type: string
-        default: NU1901;NU1902;NU1903;NU1904
+        default: ''
         description: >
-          Semicolon-separated warning codes that remain warnings even if "warnings-as-errors" is "true". The default
-          contains the NuGet security advisory warnings for vulnerable packages, so they remain visible without
-          failing the build. Set to an empty string to treat these as errors too.
+          Semicolon-separated warning codes that remain warnings even if "warnings-as-errors" is "true".
+          No codes are exempted by default.
+      nuget-audit-mode:
+        type: string
+        default: direct
+        description: >
+          Reports NuGet advisories for direct package references by default. Set to "all" to include transitive
+          dependencies.
       collect-workflow-telemetry:
         type: string
         default: 'true'
@@ -337,6 +342,7 @@ jobs:
           binary-log-artifact-retention-days: ${{ inputs.build-binary-log-artifact-retention-days }}
           warnings-as-errors: ${{ inputs.warnings-as-errors }}
           warnings-not-as-errors: ${{ inputs.warnings-not-as-errors }}
+          nuget-audit-mode: ${{ inputs.nuget-audit-mode }}
 
       - name: Verify Git Status is Clean
         if: inputs.build-fail-on-pending-changes == 'true'
@@ -348,7 +354,7 @@ jobs:
 
       - name: Tests
         if: inputs.test-disable == 'false'
-        uses: Lombiq/GitHub-Actions/.github/actions/test-dotnet@dev
+        uses: Lombiq/GitHub-Actions/.github/actions/test-dotnet@issue/OSOE-1344
         env:
           # The test action builds again and needs the same NuGet restore warning policy as the build action.
           WarningsNotAsErrors: >-
@@ -361,6 +367,7 @@ jobs:
           dotnet-test-process-timeout: ${{ inputs.dotnet-test-process-timeout }}
           solution-path: ${{ inputs.build-solution-path }}
           test-verbosity: ${{ inputs.build-verbosity }}
+          nuget-audit-mode: ${{ inputs.nuget-audit-mode }}
           test-filter: ${{ inputs.test-filter }}
           test-platform: ${{ inputs.test-platform }}
           artifact-retention-days: ${{ inputs.test-artifact-retention-days }}

@@ -22,11 +22,14 @@ inputs:
       whitespace, including newlines.
   warnings-not-as-errors:
     required: false
-    default: NU1901;NU1902;NU1903;NU1904
+    default: ''
     description: >
       Semicolon-separated warning codes that remain warnings during build and pack, even though warnings are treated
-      as errors. The default contains the NuGet security advisory warnings for vulnerable packages, so they remain
-      visible without failing the build. Set to an empty string to treat these as errors too.
+      as errors. No codes are exempted by default.
+  nuget-audit-mode:
+    required: false
+    default: direct
+    description: NuGet audit scope, either "direct" or "all" to include transitive dependencies.
   dotnet-pack-include-symbols:
     required: false
     default: 'true'
@@ -188,11 +191,11 @@ runs:
       run: |
         if ('${{ inputs.add-source-link-package }}' -eq 'true')
         {
-            Add-SourceLinkPackage
+            Add-SourceLinkPackage -NuGetAuditMode '${{ inputs.nuget-audit-mode }}'
         }
         else
         {
-            dotnet restore -p:NuGetBuild=true
+            dotnet restore -p:NuGetBuild=true '-p:NuGetAuditMode=${{ inputs.nuget-audit-mode }}'
         }
 
     - name: Update package manifest version
@@ -224,6 +227,7 @@ runs:
         verbosity: ${{ inputs.verbosity }}
         enable-code-analysis: false
         warnings-not-as-errors: ${{ inputs.warnings-not-as-errors }}
+        nuget-audit-mode: ${{ inputs.nuget-audit-mode }}
         publish-version: ${{ steps.setup.outputs.publish-version }}
         # Intentionally an empty string to use the default dotnet build behavior of "build the only project or only
         # solution, or fail if there are multiple projects".
@@ -278,6 +282,7 @@ runs:
           PackageValidationBaselineVersion='${{ steps.setup.outputs.baseline-version }}'
           Version=$version
           BaseBranch='${{ github.base_ref }}'
+          NuGetAuditMode='${{ inputs.nuget-audit-mode }}'
           CompatibilitySuppressionsDirectoryPath=(Join-Path $PWD CompatibilitySuppressions)
           PackParameters = @(
             "--configuration:Release",

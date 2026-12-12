@@ -65,11 +65,16 @@ on:
           https://docs.github.com/en/actions/using-workflows/caching-dependencies-to-speed-up-workflows#managing-caches.
       build-warnings-not-as-errors:
         type: string
-        default: NU1901;NU1902;NU1903;NU1904
+        default: ''
         description: >
           Semicolon-separated warning codes that remain warnings even though warnings are treated as errors.
-          The default contains the NuGet security advisory warnings for vulnerable packages, so they remain visible
-          without failing the build. Set to an empty string to treat these as errors too.
+          No codes are exempted by default.
+      nuget-audit-mode:
+        type: string
+        default: direct
+        description: >
+          Reports NuGet advisories for direct package references by default. Set to "all" to include transitive
+          dependencies.
       timeout-minutes:
         type: number
         default: 360
@@ -125,6 +130,7 @@ jobs:
           enable-npm-caching: ${{ inputs.build-enable-npm-caching }}
           cache-version: ${{ inputs.build-cache-version }}
           warnings-not-as-errors: ${{ inputs.build-warnings-not-as-errors }}
+          nuget-audit-mode: ${{ inputs.nuget-audit-mode }}
 
       - name: Cancel Workflow on Failure
         if: failure() && inputs.cancel-workflow-on-failure == 'true'

@@ -79,11 +79,16 @@ on:
           whitespace, including newlines.
       warnings-not-as-errors:
         type: string
-        default: NU1901;NU1902;NU1903;NU1904
+        default: ''
         description: >
           Semicolon-separated warning codes that remain warnings even though warnings are treated as errors during build
-          and pack. The default contains the NuGet security advisory warnings for vulnerable packages, so they remain
-          visible without failing the build. Set to an empty string to treat these as errors too.
+          and pack. No codes are exempted by default.
+      nuget-audit-mode:
+        type: string
+        default: direct
+        description: >
+          Reports NuGet advisories for direct package references by default. Set to "all" to include transitive
+          dependencies.
       dotnet-pack-include-symbols:
         type: string
         default: 'true'
@@ -172,6 +177,7 @@ jobs:
           enable-corepack: ${{ inputs.enable-corepack }}
           dotnet-pack-ignore-warning: ${{ inputs.dotnet-pack-ignore-warning }}
           warnings-not-as-errors: ${{ inputs.warnings-not-as-errors }}
+          nuget-audit-mode: ${{ inputs.nuget-audit-mode }}
           dotnet-pack-include-symbols: ${{ inputs.dotnet-pack-include-symbols }}
           publish-version: ${{ inputs.publish-version }}
           require-major-version-for-compatibility-suppressions: ${{ inputs.require-major-version-for-compatibility-suppressions }}

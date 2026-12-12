@@ -5,6 +5,8 @@ param (
     [string] $Verbosity,
     [string] $Filter,
     [string] $Configuration,
+    [ValidateSet('direct', 'all')]
+    [string] $NuGetAuditMode = 'direct',
     [string] $BlameHangTimeout,
     [string] $TestProcessTimeout,
     [string] $RebuildDirectory,
@@ -52,8 +54,9 @@ $Env:Lombiq_Tests_UI__BrowserConfiguration__Headless = 'true'
 
 # Running dotnet test on individual projects when the whole solution is not built can have unforseen effects. It's the
 # safest to build the solution or project target explicitly, then run "dotnet test" with the "--no-build" switch.
-Write-Information "Building target with ``dotnet build --verbosity $Verbosity --configuration $Configuration $SolutionOrProject``."
-dotnet build --verbosity $Verbosity --configuration $Configuration $SolutionOrProject
+$buildSwitches = @('--verbosity', $Verbosity, '--configuration', $Configuration, "-p:NuGetAuditMode=$NuGetAuditMode")
+Write-Information "Building target with ``dotnet build $SolutionOrProject $buildSwitches``."
+dotnet build $SolutionOrProject @buildSwitches
 
 if ($LASTEXITCODE -ne 0)
 {
@@ -68,6 +71,12 @@ if ($RebuildDirectory -and (Test-Path -Path $RebuildDirectory))
     {
         Write-Information "Rebuilding `"$project`" with `"dotnet build $project $buildSwitches`"."
         dotnet build $project @buildSwitches
+
+        if ($LASTEXITCODE -ne 0)
+        {
+            Write-Error "Failed to rebuild `"$project`"."
+            exit 1
+        }
     }
 }
 else
@@ -92,6 +101,7 @@ if ($SolutionOrProject -imatch '\.slnx?$')
             # Evaluate project properties instead of relying on project names or localized test runner output.
             $evaluationSwitches = @(
                 "-p:Configuration=$Configuration"
+                "-p:NuGetAuditMode=$NuGetAuditMode"
                 '-getProperty:IsTestingPlatformApplication,IsTestProject'
                 '-verbosity:quiet'
             )
