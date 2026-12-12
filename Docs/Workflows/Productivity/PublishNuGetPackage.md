@@ -40,8 +40,6 @@ When `source` is not provided, it assumes a default value of pushing to the [Lom
 
 Valid values for `verbosity` are those defined by [MSBuild](https://docs.microsoft.com/en-us/visualstudio/msbuild/msbuild-command-line-reference?view=vs-2022#:~:text=you%20can%20specify%20the%20following%20verbosity%20levels). The default value is `minimal`.
 
-Publishing and its validation workflow default to `nuget-audit-mode: direct` and pass the mode to MSBuild. Set `nuget-audit-mode: all` to include transitive dependencies. No warning codes are exempted from warnings-as-errors by default. Use `warnings-not-as-errors` to keep specific codes as warnings during build and pack.
-
 If any `CompatibilitySuppressions.xml` file exists in the repository, publishing is allowed only when the publish version's major version is greater than the major version of the latest stable tag, excluding the tag of the version being published. This follows Semantic Versioning, because compatibility suppressions indicate breaking changes. Versions in the format `vM.N.O-[alpha|beta|preview|rc]` with an optional `".X.<issue-code>`" suffix are exempt from this check. To intentionally bypass it for exceptional cases, set `require-major-version-for-compatibility-suppressions: 'false'`.
 
  Things to keep in mind:
