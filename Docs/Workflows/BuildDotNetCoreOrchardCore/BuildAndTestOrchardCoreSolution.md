@@ -4,10 +4,6 @@ Meant to be used with [Orchard Core](https://orchardcore.net/) solutions; this w
 
 For an example of this, see below and the workflow of [Lombiq's Open-Source Orchard Core Extensions](https://github.com/Lombiq/Open-Source-Orchard-Core-Extensions).
 
-The workflow passes `-p:NuGetAuditMode=direct` to MSBuild by default, so restores during the build and tests report advisories for direct package references. Set the workflow input `nuget-audit-mode: all` to include transitive dependencies.
-
-Audit scope and warning severity are separate. No warning codes are exempted from warnings-as-errors by default. Set `warnings-not-as-errors` to a semicolon-separated list to keep specific codes as warnings.
-
 ```yaml
 name: Build and Test
 
