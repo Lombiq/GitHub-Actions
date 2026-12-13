@@ -47,6 +47,10 @@ inputs:
     required: false
     description: Value passed to the --configuration parameter of dotnet test.
     default: Debug
+  nuget-audit-mode:
+    required: false
+    default: direct
+    description: NuGet audit scope when building test projects, either "direct" or "all" to include transitive dependencies.
   artifact-retention-days:
     required: false
     default: '7'
@@ -118,6 +122,7 @@ runs:
           Verbosity = "${{ inputs.test-verbosity }}"
           Filter = "${{ inputs.test-filter }}"
           Configuration = "${{ inputs.test-configuration }}"
+          NuGetAuditMode = '${{ inputs.nuget-audit-mode }}'
           BlameHangTimeout = "${{ inputs.blame-hang-timeout }}"
           TestProcessTimeout = ${{ inputs.dotnet-test-process-timeout }}
           RebuildDirectory = "${{ inputs.rebuild-directory }}"

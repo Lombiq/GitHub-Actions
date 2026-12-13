@@ -1,3 +1,7 @@
+param (
+    [ValidateSet('direct', 'all')]
+    [string] $NuGetAuditMode = 'direct')
+
 # Find solution file.
 $solutionFile = Get-ChildItem -Path . -Filter '*.sln?' -Recurse | Select-Object -First 1
 
@@ -35,11 +39,14 @@ foreach ($projectFile in $projectFiles)
     $ns = New-Object Xml.XmlNamespaceManager $projectXml.NameTable
     $ns.AddNamespace('ns', $projectXml.DocumentElement.NamespaceURI)
 
-    # Create a new NuGetBuild property in a new PropertyGroup.
+    # dotnet add package cannot take MSBuild switches. Set both properties for its implicit restore.
     $propertyGroup = $projectXml.CreateElement('PropertyGroup', $projectXml.DocumentElement.NamespaceURI)
     $nuGetBuildNode = $projectXml.CreateElement('NuGetBuild', $projectXml.DocumentElement.NamespaceURI)
     $nuGetBuildNode.InnerText = 'true'
     $propertyGroup.AppendChild($nuGetBuildNode)
+    $nuGetAuditModeNode = $projectXml.CreateElement('NuGetAuditMode', $projectXml.DocumentElement.NamespaceURI)
+    $nuGetAuditModeNode.InnerText = $NuGetAuditMode
+    $propertyGroup.AppendChild($nuGetAuditModeNode)
 
     # Add the new PropertyGroup to the project as the first node, to make sure that it's fully applied.
     $projectXml.Project.InsertBefore($propertyGroup, $projectXml.Project.FirstChild)
@@ -70,12 +77,12 @@ foreach ($projectFile in $projectFiles)
     }
 }
 
-# Remove the NuGetBuild property from all project files.
+# Remove the temporary properties from all project files.
 foreach ($projectFile in $projectFiles)
 {
-    Write-Output "::group::Removing the NuGetBuild property from $($projectFile.FullName)."
+    Write-Output "::group::Removing the temporary restore properties from $($projectFile.FullName)."
 
-    # The NuGetBuild property mustn't remain in the project file for NuGet publishing.
+    # The properties mustn't remain in the project file for NuGet publishing.
     $projectXml = [xml](Get-Content $projectFile)
     $projectXml.Project.RemoveChild($projectXml.Project.FirstChild)
     $projectXml.Save($projectFile)
