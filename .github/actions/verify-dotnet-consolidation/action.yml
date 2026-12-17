@@ -42,7 +42,7 @@ runs:
     - name: Set up .NET
       uses: Lombiq/GitHub-Actions/.github/actions/setup-dotnet@dev
       with:
-        dotnet-version: 11.0.100
+        dotnet-version: 11.0.101
 
     - name: Install dotnet-consolidate
       uses: Lombiq/GitHub-Actions/.github/actions/install-dotnet-tool@dev
