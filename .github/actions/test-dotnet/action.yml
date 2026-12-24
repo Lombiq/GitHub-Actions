@@ -109,7 +109,7 @@ runs:
       uses: Lombiq/GitHub-Actions/.github/actions/install-dotnet-tool@dev
       with:
         name: dotnet-dump
-        version: 8.0.510501
+        version: 10.0.750501
 
     - name: Run Tests
       id: run-tests
