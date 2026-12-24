@@ -99,7 +99,7 @@ jobs:
           expected-ref: ${{ steps.determine-tag.outputs.tagname }}
 
       - name: Commit and Push Release Branch Changes
-        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
+        uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # v7.3.1
         with:
           commit_message: Set GitHub Actions/Workflows to tag ${{ steps.determine-tag.outputs.tagname }}
           tagging_message: ${{ steps.determine-tag.outputs.tagname }}
@@ -133,7 +133,7 @@ jobs:
       - name: Commit and Push Merge Target Changes
         # Same as Create Release above.
         if: "!contains(steps.determine-tag.outputs.tagname, '-')"
-        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
+        uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # v7.3.1
         with:
           commit_message: Merge remote-tracking branch '${{ inputs.expected-ref }}' into ${{ inputs.merge-target }}
           skip_dirty_check: true
