@@ -473,11 +473,49 @@ jobs:
             --slot ${{ inputs.slot-name }}
 
       - name: Display Container Logs on Failure
-        if: failure() && (steps.start-web-app-slot.outcome == 'failure' || steps.test-web-app-slot.outcome == 'failure')
+        if: >-
+          (failure() && (steps.start-web-app-slot.outcome == 'failure' || steps.test-web-app-slot.outcome == 'failure')) ||
+          (success() && github.repository == 'Lombiq/DotNest-Tenants-Core' && github.ref == 'refs/heads/issue/OSOE-180' &&
+          github.event_name == 'workflow_dispatch' && inputs.slot-name == 'Staging' && github.actor == 'Piedone')
+        env:
+          RESOURCE_GROUP: ${{ inputs.resource-group-name }}
+          APP_NAME: ${{ inputs.app-name }}
+          SLOT_NAME: ${{ inputs.slot-name }}
         run: |
-          az container logs `
-            --resource-group ${{ inputs.resource-group-name }} `
-            --name ${{ inputs.app-name }} `
+          # Query the App Service resource hosting the container.
+          $group = "/subscriptions/{subscriptionId}/resourceGroups/$env:RESOURCE_GROUP"
+          $site = "$group/providers/Microsoft.Web/sites/$env:APP_NAME"
+          if ($env:SLOT_NAME -and $env:SLOT_NAME -ne 'Production')
+          {
+              $site += "/slots/$env:SLOT_NAME"
+          }
+
+          # The API can return the log as a stream or return HTTP 204 when no logs are available.
+          $logFile = [System.IO.Path]::GetTempFileName()
+          try
+          {
+              az rest --method post --uri "$site/containerlogs?api-version=2025-05-01" --output-file $logFile
+              if ($LASTEXITCODE -ne 0)
+              {
+                  exit $LASTEXITCODE
+              }
+
+              if ((Get-Item -LiteralPath $logFile).Length -eq 0)
+              {
+                  Write-Output 'App Service returned no container logs.'
+                  return
+              }
+
+              # Prevent application log lines from being interpreted as GitHub Actions commands.
+              $marker = [guid]::NewGuid().ToString()
+              Write-Output "::stop-commands::$marker"
+              Get-Content -LiteralPath $logFile -Tail 100
+              Write-Output ('::{0}::' -f $marker)
+          }
+          finally
+          {
+              Remove-Item -LiteralPath $logFile
+          }
 
       - name: Cancel Workflow on Failure
         if: failure() && inputs.cancel-workflow-on-failure == 'true'
