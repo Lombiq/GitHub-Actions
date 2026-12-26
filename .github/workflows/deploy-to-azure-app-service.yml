@@ -443,7 +443,7 @@ jobs:
             {
               try
               {
-                $response = Invoke-WebRequest $verifyOrchardCoreUrl -ErrorAction SilentlyContinue
+                $response = Invoke-WebRequest $verifyOrchardCoreUrl -ErrorAction Stop
                 if ($response -and $response.Headers['X-Powered-By'] -eq 'OrchardCore')
                 {
                   Write-Output "Successfully reached `"$verifyOrchardCoreUrl`" after $i tries."
@@ -452,7 +452,7 @@ jobs:
               }
               catch
               {
-                Write-Output $PSItem.Message
+                Write-Output $PSItem.Exception.Message
               }
 
               Write-Output "Attempt $($i + 1): Couldn't reach `"$verifyOrchardCoreUrl`". Retrying in $verifyOrchardCoreDelayTimeSeconds seconds..."
