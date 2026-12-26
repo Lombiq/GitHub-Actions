@@ -443,7 +443,7 @@ jobs:
             {
               try
               {
-                $response = Invoke-WebRequest $verifyOrchardCoreUrl -ErrorAction Stop
+                $response = Invoke-WebRequest $verifyOrchardCoreUrl -ErrorAction SilentlyContinue
                 if ($response -and $response.Headers['X-Powered-By'] -eq 'OrchardCore')
                 {
                   Write-Output "Successfully reached `"$verifyOrchardCoreUrl`" after $i tries."
