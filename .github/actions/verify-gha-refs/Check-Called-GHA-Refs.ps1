@@ -16,13 +16,17 @@ if ($CalledRepoBaseIncludeList.Count -eq 0)
     exit 0 # Nothing to check because array is empty.
 }
 
-$CalledRepoBaseIncludeList = $CalledRepoBaseIncludeList.ForEach({ 'uses:\s*' + $PSItem })
+$CalledRepoBaseIncludeList = $CalledRepoBaseIncludeList.ForEach({
+    'uses:\s*(?<quote>[''"]?)' + [regex]::Escape($PSItem) + '[^\s@''"]*@(?<ref>[^\s''"]+)\k<quote>(?:\s+#.*)?\s*$'
+})
 
 while ($true)
 {
-    $mismatchRefs = @(Get-ChildItem -Path $PathIncludeList -Include $FileIncludeList -Force -Recurse) |
-        Select-String -Pattern $CalledRepoBaseIncludeList |
-        Select-String -Pattern $ExpectedRef -NotMatch
+    $mismatchRefs = @(
+        @(Get-ChildItem -Path $PathIncludeList -Include $FileIncludeList -Force -Recurse) |
+            Select-String -Pattern $CalledRepoBaseIncludeList |
+            Where-Object { $PSItem.Matches[0].Groups['ref'].Value -cne $ExpectedRef }
+    )
 
     if ($mismatchRefs.Count -eq 0)
     {
@@ -61,9 +65,11 @@ while ($true)
         $title >> $env:GITHUB_STEP_SUMMARY
         '```' >> $env:GITHUB_STEP_SUMMARY
 
-        $targetLine = $mismatch.Line -replace '@.*', "@$ExpectedRef"
-        $content = Get-Content $filename
-        $content.Replace($mismatch.Line, $targetLine) > $filename
+        $refGroup = $mismatch.Matches[0].Groups['ref']
+        $targetLine = $mismatch.Line.Remove($refGroup.Index, $refGroup.Length).Insert($refGroup.Index, $ExpectedRef)
+        $content = @(Get-Content $filename)
+        $content[$lineNumber - 1] = $targetLine
+        $content > $filename
 
         $files += $filename
     }
