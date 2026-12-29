@@ -392,14 +392,6 @@ jobs:
       - name: Wait for Free up Space
         wait: free-up-space
 
-      # SQL Server doesn't need the build output, so it can start while the build is running. Elasticsearch and Azurite
-      # can't, because they create files in the repository, failing "Verify Git Status is Clean".
-      - name: Set up SQL Server
-        id: set-up-sql-server
-        if: inputs.set-up-sql-server == 'true'
-        background: true
-        uses: Lombiq/GitHub-Actions/.github/actions/setup-sql-server@issue/OSOE-1348
-
       - name: Build and Static Code Analysis
         uses: Lombiq/GitHub-Actions/.github/actions/build-dotnet@dev
         with:
@@ -434,7 +426,12 @@ jobs:
         if: inputs.print-config-summary == 'true' && (success() || failure())
         uses: Lombiq/GitHub-Actions/.github/actions/print-config-summary@dev
 
+      # These are only needed for the tests, so they're not started before the build succeeds.
       - parallel:
+          - name: Set up SQL Server
+            if: inputs.set-up-sql-server == 'true'
+            uses: Lombiq/GitHub-Actions/.github/actions/setup-sql-server@dev
+
           - name: Set up Elasticsearch
             if: inputs.set-up-elasticsearch == 'true'
             uses: Lombiq/GitHub-Actions/.github/actions/setup-elasticsearch@dev
@@ -444,9 +441,6 @@ jobs:
             uses: Lombiq/GitHub-Actions/.github/actions/setup-azurite@dev
             with:
               location: ${{ inputs.build-directory}}
-
-      - name: Wait for SQL Server
-        wait: set-up-sql-server
 
       - name: Log disk usage before tests
         if: inputs.log-disk-usage-depth > 0
