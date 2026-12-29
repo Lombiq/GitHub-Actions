@@ -149,32 +149,29 @@ jobs:
         env:
           ENVIRONMENT_VARIABLES_JSON: ${{ secrets.ENVIRONMENT_VARIABLES_JSON }}
 
-      # The freed up space is only needed by the publishing, so the setup steps can run in the meantime.
-      - name: Free up Space
-        id: free-up-space
-        if: inputs.free-up-space == 'true'
-        background: true
-        uses: Lombiq/GitHub-Actions/.github/actions/free-up-space-for-dotnet@issue/OSOE-1348
-
+      # Free up Space deletes the temp directory on Windows, which the .NET setup uses for downloads, so only Checkout
+      # runs in parallel with it.
       - parallel:
+          - name: Free up Space
+            if: inputs.free-up-space == 'true'
+            uses: Lombiq/GitHub-Actions/.github/actions/free-up-space-for-dotnet@dev
+
           - name: Checkout
             uses: Lombiq/GitHub-Actions/.github/actions/checkout@dev
             with:
               token: ${{ secrets.CHECKOUT_TOKEN }}
 
+      - parallel:
           - name: Set up .NET
             uses: Lombiq/GitHub-Actions/.github/actions/setup-dotnet@dev
             with:
               dotnet-version: ${{ inputs.dotnet-version }}
 
-      - name: Set up Node.js
-        uses: Lombiq/GitHub-Actions/.github/actions/setup-node@dev
-        with:
-          node-version: ${{ inputs.node-version }}
-          package-manager-cache: ${{ inputs.node-package-manager-cache }}
-
-      - name: Wait for Free up Space
-        wait: free-up-space
+          - name: Set up Node.js
+            uses: Lombiq/GitHub-Actions/.github/actions/setup-node@dev
+            with:
+              node-version: ${{ inputs.node-version }}
+              package-manager-cache: ${{ inputs.node-package-manager-cache }}
 
       - name: Publish to NuGet
         uses: Lombiq/GitHub-Actions/.github/actions/publish-nuget@dev
