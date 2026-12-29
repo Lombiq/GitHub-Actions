@@ -24,8 +24,15 @@ foreach ($path in $extraAndroidPaths)
     }
 }
 
-# Remove other large caches and temp files.
-Remove-Item -Path "$Env:TEMP\*" -Recurse -Force -ErrorAction SilentlyContinue
+# Remove other large caches and temp files. Only files created before the job started are removed, because steps running
+# in parallel with this one (like setting up .NET) might be downloading into the temp directory. The runner starts a new
+# Runner.Worker process for every job, so its start time is when the job started. Using the earliest one is the safe
+# choice if multiple runners are on the same machine.
+$jobStartTime = (Get-Process -Name Runner.Worker -ErrorAction SilentlyContinue |
+        Measure-Object -Property StartTime -Minimum).Minimum ?? (Get-Date)
+Get-ChildItem -Path $Env:TEMP -Recurse -File -Force -ErrorAction SilentlyContinue |
+    Where-Object { $PSItem.CreationTime -lt $jobStartTime } |
+    Remove-Item -Force -ErrorAction SilentlyContinue
 
 # We can't remove all unused Docker images since that would also remove the Elasticsearch image (used in the Set up
 # Elasticsearch step) and any possible Docker images from prepared runner images.

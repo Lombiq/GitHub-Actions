@@ -1,4 +1,5 @@
-﻿$maxTryCount = 10
+﻿# SQL Server might start up slower if it's set up while other steps, like the build, are running in parallel.
+$maxTryCount = 60
 
 for ($i = 1; $i -le $maxTryCount; $i++)
 {

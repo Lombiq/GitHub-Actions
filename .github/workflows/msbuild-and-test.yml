@@ -192,16 +192,26 @@ jobs:
         env:
           ENVIRONMENT_VARIABLES_JSON: ${{ secrets.ENVIRONMENT_VARIABLES_JSON }}
 
+      # The freed up space is only needed by the build, so the setup steps can run in the meantime.
       - name: Free up Space
+        id: free-up-space
         if: inputs.free-up-space == 'true'
-        uses: Lombiq/GitHub-Actions/.github/actions/free-up-space-for-dotnet@dev
+        background: true
+        uses: Lombiq/GitHub-Actions/.github/actions/free-up-space-for-dotnet@issue/OSOE-1348
 
-      - name: Checkout
-        uses: Lombiq/GitHub-Actions/.github/actions/checkout@dev
-        with:
-          repository: ${{ inputs.repository }}
-          ref: ${{ inputs.repository-ref }}
-          token: ${{ secrets.CHECKOUT_TOKEN }}
+      - parallel:
+          - name: Checkout
+            uses: Lombiq/GitHub-Actions/.github/actions/checkout@dev
+            with:
+              repository: ${{ inputs.repository }}
+              ref: ${{ inputs.repository-ref }}
+              token: ${{ secrets.CHECKOUT_TOKEN }}
+
+          # This is necessary for building Gulp Extensions and test-dotnet.
+          - name: Set up .NET
+            uses: Lombiq/GitHub-Actions/.github/actions/setup-dotnet@dev
+            with:
+              dotnet-version: ${{ inputs.dotnet-version }}
 
       - name: Set up Node.js
         uses: Lombiq/GitHub-Actions/.github/actions/setup-node@dev
@@ -212,11 +222,8 @@ jobs:
       - name: Enable Node corepack
         uses: Lombiq/GitHub-Actions/.github/actions/enable-corepack@dev
 
-      # This is necessary for building Gulp Extensions and test-dotnet.
-      - name: Set up .NET
-        uses: Lombiq/GitHub-Actions/.github/actions/setup-dotnet@dev
-        with:
-          dotnet-version: ${{ inputs.dotnet-version }}
+      - name: Wait for Free up Space
+        wait: free-up-space
 
       - name: Build and Static Code Analysis
         uses: Lombiq/GitHub-Actions/.github/actions/msbuild@dev

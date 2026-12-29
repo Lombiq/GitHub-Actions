@@ -348,9 +348,12 @@ jobs:
         env:
           ENVIRONMENT_VARIABLES_JSON: ${{ secrets.ENVIRONMENT_VARIABLES_JSON }}
 
+      # The freed up space is only needed by the build, so the setup steps can run in the meantime.
       - name: Free up Space
+        id: free-up-space
         if: inputs.free-up-space == 'true'
-        uses: Lombiq/GitHub-Actions/.github/actions/free-up-space-for-dotnet@dev
+        background: true
+        uses: Lombiq/GitHub-Actions/.github/actions/free-up-space-for-dotnet@issue/OSOE-1348
 
       - name: Checkout
         uses: Lombiq/GitHub-Actions/.github/actions/checkout@dev
@@ -359,28 +362,43 @@ jobs:
           ref: ${{ inputs.repository-ref }}
           token: ${{ secrets.CHECKOUT_TOKEN }}
 
-      - name: Verify that .NET packages are consolidated
-        if: ${{ inputs.verify-dotnet-consolidation }}
-        uses: Lombiq/GitHub-Actions/.github/actions/verify-dotnet-consolidation@dev
-        with:
-          directory: ${{ inputs.build-directory }}
-          exclude-version-regex: ${{ inputs.dotnet-consolidation-exclude-version-regex }}
-          exclude-project-path: ${{ inputs.dotnet-consolidation-exclude-project-path }}
+      - parallel:
+          # This sets up a .NET SDK of its own, so it needs to run before "Set up .NET" to keep the SDK version selected
+          # there.
+          - name: Verify that .NET packages are consolidated
+            if: ${{ inputs.verify-dotnet-consolidation }}
+            uses: Lombiq/GitHub-Actions/.github/actions/verify-dotnet-consolidation@dev
+            with:
+              directory: ${{ inputs.build-directory }}
+              exclude-version-regex: ${{ inputs.dotnet-consolidation-exclude-version-regex }}
+              exclude-project-path: ${{ inputs.dotnet-consolidation-exclude-project-path }}
 
-      - name: Set up .NET
-        uses: Lombiq/GitHub-Actions/.github/actions/setup-dotnet@dev
-        with:
-          dotnet-version: ${{ inputs.dotnet-version }}
+          - name: Set up Node.js
+            uses: Lombiq/GitHub-Actions/.github/actions/setup-node@dev
+            with:
+              node-version: ${{ inputs.node-version }}
+              package-manager-cache: ${{ inputs.node-package-manager-cache }}
 
-      - name: Set up Node.js
-        uses: Lombiq/GitHub-Actions/.github/actions/setup-node@dev
-        with:
-          node-version: ${{ inputs.node-version }}
-          package-manager-cache: ${{ inputs.node-package-manager-cache }}
+      - parallel:
+          - name: Set up .NET
+            uses: Lombiq/GitHub-Actions/.github/actions/setup-dotnet@dev
+            with:
+              dotnet-version: ${{ inputs.dotnet-version }}
 
-      - name: Enable Node.js corepack
-        if: inputs.enable-corepack == 'true'
-        uses: Lombiq/GitHub-Actions/.github/actions/enable-corepack@dev
+          - name: Enable Node.js corepack
+            if: inputs.enable-corepack == 'true'
+            uses: Lombiq/GitHub-Actions/.github/actions/enable-corepack@dev
+
+      - name: Wait for Free up Space
+        wait: free-up-space
+
+      # SQL Server doesn't need the build output, so it can start while the build is running. Elasticsearch and Azurite
+      # can't, because they create files in the repository, failing "Verify Git Status is Clean".
+      - name: Set up SQL Server
+        id: set-up-sql-server
+        if: inputs.set-up-sql-server == 'true'
+        background: true
+        uses: Lombiq/GitHub-Actions/.github/actions/setup-sql-server@issue/OSOE-1348
 
       - name: Build and Static Code Analysis
         uses: Lombiq/GitHub-Actions/.github/actions/build-dotnet@dev
@@ -416,19 +434,19 @@ jobs:
         if: inputs.print-config-summary == 'true' && (success() || failure())
         uses: Lombiq/GitHub-Actions/.github/actions/print-config-summary@dev
 
-      - name: Set up SQL Server
-        if: inputs.set-up-sql-server == 'true'
-        uses: Lombiq/GitHub-Actions/.github/actions/setup-sql-server@dev
+      - parallel:
+          - name: Set up Elasticsearch
+            if: inputs.set-up-elasticsearch == 'true'
+            uses: Lombiq/GitHub-Actions/.github/actions/setup-elasticsearch@dev
 
-      - name: Set up Elasticsearch
-        if: inputs.set-up-elasticsearch == 'true'
-        uses: Lombiq/GitHub-Actions/.github/actions/setup-elasticsearch@dev
+          - name: Set up Azurite
+            if: inputs.set-up-azurite == 'true'
+            uses: Lombiq/GitHub-Actions/.github/actions/setup-azurite@dev
+            with:
+              location: ${{ inputs.build-directory}}
 
-      - name: Set up Azurite
-        if: inputs.set-up-azurite == 'true'
-        uses: Lombiq/GitHub-Actions/.github/actions/setup-azurite@dev
-        with:
-          location: ${{ inputs.build-directory}}
+      - name: Wait for SQL Server
+        wait: set-up-sql-server
 
       - name: Log disk usage before tests
         if: inputs.log-disk-usage-depth > 0
