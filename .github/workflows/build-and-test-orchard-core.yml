@@ -426,7 +426,6 @@ jobs:
         if: inputs.print-config-summary == 'true' && (success() || failure())
         uses: Lombiq/GitHub-Actions/.github/actions/print-config-summary@dev
 
-      # These are only needed for the tests, so they're not started before the build succeeds.
       - parallel:
           - name: Set up SQL Server
             if: inputs.set-up-sql-server == 'true'
