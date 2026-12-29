@@ -348,39 +348,46 @@ jobs:
         env:
           ENVIRONMENT_VARIABLES_JSON: ${{ secrets.ENVIRONMENT_VARIABLES_JSON }}
 
-      - name: Free up Space
-        if: inputs.free-up-space == 'true'
-        uses: Lombiq/GitHub-Actions/.github/actions/free-up-space-for-dotnet@dev
+      # Free up Space deletes the temp directory on Windows, which the .NET setup uses for downloads, so only Checkout
+      # runs in parallel with it.
+      - parallel:
+          - name: Free up Space
+            if: inputs.free-up-space == 'true'
+            uses: Lombiq/GitHub-Actions/.github/actions/free-up-space-for-dotnet@dev
 
-      - name: Checkout
-        uses: Lombiq/GitHub-Actions/.github/actions/checkout@dev
-        with:
-          repository: ${{ inputs.repository }}
-          ref: ${{ inputs.repository-ref }}
-          token: ${{ secrets.CHECKOUT_TOKEN }}
+          - name: Checkout
+            uses: Lombiq/GitHub-Actions/.github/actions/checkout@dev
+            with:
+              repository: ${{ inputs.repository }}
+              ref: ${{ inputs.repository-ref }}
+              token: ${{ secrets.CHECKOUT_TOKEN }}
 
-      - name: Verify that .NET packages are consolidated
-        if: ${{ inputs.verify-dotnet-consolidation }}
-        uses: Lombiq/GitHub-Actions/.github/actions/verify-dotnet-consolidation@dev
-        with:
-          directory: ${{ inputs.build-directory }}
-          exclude-version-regex: ${{ inputs.dotnet-consolidation-exclude-version-regex }}
-          exclude-project-path: ${{ inputs.dotnet-consolidation-exclude-project-path }}
+      - parallel:
+          # This sets up a .NET SDK of its own, so it needs to run before "Set up .NET" to keep the SDK version selected
+          # there.
+          - name: Verify that .NET packages are consolidated
+            if: ${{ inputs.verify-dotnet-consolidation }}
+            uses: Lombiq/GitHub-Actions/.github/actions/verify-dotnet-consolidation@dev
+            with:
+              directory: ${{ inputs.build-directory }}
+              exclude-version-regex: ${{ inputs.dotnet-consolidation-exclude-version-regex }}
+              exclude-project-path: ${{ inputs.dotnet-consolidation-exclude-project-path }}
 
-      - name: Set up .NET
-        uses: Lombiq/GitHub-Actions/.github/actions/setup-dotnet@dev
-        with:
-          dotnet-version: ${{ inputs.dotnet-version }}
+          - name: Set up Node.js
+            uses: Lombiq/GitHub-Actions/.github/actions/setup-node@dev
+            with:
+              node-version: ${{ inputs.node-version }}
+              package-manager-cache: ${{ inputs.node-package-manager-cache }}
 
-      - name: Set up Node.js
-        uses: Lombiq/GitHub-Actions/.github/actions/setup-node@dev
-        with:
-          node-version: ${{ inputs.node-version }}
-          package-manager-cache: ${{ inputs.node-package-manager-cache }}
+      - parallel:
+          - name: Set up .NET
+            uses: Lombiq/GitHub-Actions/.github/actions/setup-dotnet@dev
+            with:
+              dotnet-version: ${{ inputs.dotnet-version }}
 
-      - name: Enable Node.js corepack
-        if: inputs.enable-corepack == 'true'
-        uses: Lombiq/GitHub-Actions/.github/actions/enable-corepack@dev
+          - name: Enable Node.js corepack
+            if: inputs.enable-corepack == 'true'
+            uses: Lombiq/GitHub-Actions/.github/actions/enable-corepack@dev
 
       - name: Build and Static Code Analysis
         uses: Lombiq/GitHub-Actions/.github/actions/build-dotnet@dev
@@ -416,19 +423,20 @@ jobs:
         if: inputs.print-config-summary == 'true' && (success() || failure())
         uses: Lombiq/GitHub-Actions/.github/actions/print-config-summary@dev
 
-      - name: Set up SQL Server
-        if: inputs.set-up-sql-server == 'true'
-        uses: Lombiq/GitHub-Actions/.github/actions/setup-sql-server@dev
+      - parallel:
+          - name: Set up SQL Server
+            if: inputs.set-up-sql-server == 'true'
+            uses: Lombiq/GitHub-Actions/.github/actions/setup-sql-server@dev
 
-      - name: Set up Elasticsearch
-        if: inputs.set-up-elasticsearch == 'true'
-        uses: Lombiq/GitHub-Actions/.github/actions/setup-elasticsearch@dev
+          - name: Set up Elasticsearch
+            if: inputs.set-up-elasticsearch == 'true'
+            uses: Lombiq/GitHub-Actions/.github/actions/setup-elasticsearch@dev
 
-      - name: Set up Azurite
-        if: inputs.set-up-azurite == 'true'
-        uses: Lombiq/GitHub-Actions/.github/actions/setup-azurite@dev
-        with:
-          location: ${{ inputs.build-directory}}
+          - name: Set up Azurite
+            if: inputs.set-up-azurite == 'true'
+            uses: Lombiq/GitHub-Actions/.github/actions/setup-azurite@dev
+            with:
+              location: ${{ inputs.build-directory}}
 
       - name: Log disk usage before tests
         if: inputs.log-disk-usage-depth > 0

@@ -90,15 +90,16 @@ jobs:
         machine-type: ${{ fromJson(inputs.machine-types) }}
     timeout-minutes: ${{ inputs.timeout-minutes }}
     steps:
-      - name: Checkout
-        uses: Lombiq/GitHub-Actions/.github/actions/checkout@dev
-        with:
-          token: ${{ secrets.CHECKOUT_TOKEN }}
+      - parallel:
+          - name: Checkout
+            uses: Lombiq/GitHub-Actions/.github/actions/checkout@dev
+            with:
+              token: ${{ secrets.CHECKOUT_TOKEN }}
 
-      - name: Set up .NET
-        uses: Lombiq/GitHub-Actions/.github/actions/setup-dotnet@dev
-        with:
-          dotnet-version: ${{ inputs.dotnet-version }}
+          - name: Set up .NET
+            uses: Lombiq/GitHub-Actions/.github/actions/setup-dotnet@dev
+            with:
+              dotnet-version: ${{ inputs.dotnet-version }}
 
       - name: Set up Node.js
         uses: Lombiq/GitHub-Actions/.github/actions/setup-node@dev

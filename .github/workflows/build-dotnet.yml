@@ -103,15 +103,16 @@ jobs:
         run: |
           Write-Output '::warning::This workflow is deprecated. Use build-and-test-dotnet instead, that can also execute tests.'
 
-      - name: Checkout
-        uses: Lombiq/GitHub-Actions/.github/actions/checkout@dev
-        with:
-          token: ${{ secrets.CHECKOUT_TOKEN }}
+      - parallel:
+          - name: Checkout
+            uses: Lombiq/GitHub-Actions/.github/actions/checkout@dev
+            with:
+              token: ${{ secrets.CHECKOUT_TOKEN }}
 
-      - name: Set up .NET
-        uses: Lombiq/GitHub-Actions/.github/actions/setup-dotnet@dev
-        with:
-          dotnet-version: ${{ inputs.dotnet-version }}
+          - name: Set up .NET
+            uses: Lombiq/GitHub-Actions/.github/actions/setup-dotnet@dev
+            with:
+              dotnet-version: ${{ inputs.dotnet-version }}
 
       - name: Verify that .NET packages are consolidated
         if: ${{ inputs.verify-dotnet-consolidation }}
